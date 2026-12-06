@@ -26,7 +26,7 @@
 <section class="grid" id="autoPanel">
 <div class="panel">
 <div class="panel-head"><div><h2>Seu dispositivo</h2><div class="sub">Informações disponibilizadas pelo navegador</div></div><span class="sub" id="browserStatus">Pronto</span></div>
-<div class="device"><div class="metric"><b id="cores">--</b><span>Núcleos lógicos</span></div><div class="metric"><b id="memory">Não exposta</b><span>RAM física · dado do navegador</span></div><div class="metric"><b id="gpu">--</b><span>WebGL</span></div></div>
+<div class="device"><div class="metric"><b id="cores">--</b><span>Núcleos lógicos</span></div><div class="metric"><b id="memory">Não exposta</b><span>RAM física · não exposta</span></div><div class="metric"><b id="gpu">--</b><span>WebGL</span></div></div>
 <div style="margin-top:17px"><div class="sub" style="margin-bottom:5px">Identificação informada pelo navegador (pode ser reduzida)</div><div id="ua" style="font-size:12px;color:#c2cbe0;overflow-wrap:anywhere">Detectando...</div></div>
 <div class="notice">Os navegadores não revelam o modelo exato do processador ou da GPU em todos os aparelhos. O Mobile Lab mede o desempenho observado, não inventa especificações.</div>
 <div class="actions"><button class="btn" id="start">▶ Iniciar benchmark completo</button><button class="btn secondary" id="reset">Limpar</button></div>
@@ -119,7 +119,7 @@ const bands=[
 {min:0,name:"Limitado",color:"#ff718b",start:35}
 ];
 let busy=false,lastResult=null,gl=null,raf=0;
-function detect(){const ua=navigator.userAgent;$('#cores').textContent=navigator.hardwareConcurrency||'N/D';$('#memory').textContent=Number.isFinite(navigator.deviceMemory)?'≈ '+navigator.deviceMemory+' GB':'Não exposta';$('#ua').textContent=ua.slice(0,180);try{const c=document.createElement('canvas');gl=c.getContext('webgl2')||c.getContext('webgl');if(gl){const d=gl.getExtension('WEBGL_debug_renderer_info');$('#gpu').textContent=d?gl.getParameter(d.UNMASKED_RENDERER_WEBGL).replace(/^ANGLE \(/,'').slice(0,22):'WebGL ativo'}else $('#gpu').textContent='Indisponível'}catch{$('#gpu').textContent='Indisponível'}}
+function detect(){const ua=navigator.userAgent;$('#cores').textContent=navigator.hardwareConcurrency||'N/D';$('#memory').textContent='Não exposta';$('#ua').textContent=ua.slice(0,180);try{const c=document.createElement('canvas');gl=c.getContext('webgl2')||c.getContext('webgl');if(gl){const d=gl.getExtension('WEBGL_debug_renderer_info');$('#gpu').textContent=d?gl.getParameter(d.UNMASKED_RENDERER_WEBGL).replace(/^ANGLE \(/,'').slice(0,22):'WebGL ativo'}else $('#gpu').textContent='Indisponível'}catch{$('#gpu').textContent='Indisponível'}}
 function setProgress(p,label){$('#progress').classList.remove('hidden');$('#phase').textContent=label;$('#percent').textContent=Math.round(p)+'%';$('#progressBar').style.width=p+'%'}
 function updateTest(id,score,note){const el=$('[data-test="'+id+'"]');el.querySelector('.test-result').textContent=score===null?'N/D':score+'/100';el.querySelector('.bar i').style.width=(score===null?0:score)+'%';if(note)el.querySelector('.test-info small').textContent=note}
 function scoreLog(value,low,high){return Math.max(1,Math.min(100,Math.round(100*Math.log(Math.max(value,low)/low)/Math.log(high/low))))}
