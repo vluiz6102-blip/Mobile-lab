@@ -170,6 +170,94 @@ function detect(){const ua=navigator.userAgent;$('#cores').textContent=navigator
 function setProgress(p,label){$('#progress').classList.remove('hidden');$('#phase').textContent=label;$('#percent').textContent=Math.round(p)+'%';$('#progressBar').style.width=p+'%'}
 function updateTest(id,score,note){const el=$('[data-test="'+id+'"]');el.querySelector('.test-result').textContent=score===null?'N/D':score+'/100';el.querySelector('.bar i').style.width=(score===null?0:score)+'%';if(note)el.querySelector('.test-info small').textContent=note}
 function scoreLog(value,low,high){return Math.max(1,Math.min(100,Math.round(100*Math.log(Math.max(value,low)/low)/Math.log(high/low))))}
+
+const catalogDefs=[
+ {id:'cpu',title:'CPU · 20 testes',items:(()=>{const a=[];const names={integer:'Inteiros e lógica',float:'Ponto flutuante',prime:'Cálculo de primos',matrix:'Multiplicação de matrizes',sort:'Ordenação de dados'};for(const type of Object.keys(names))for(let level=1;level<=4;level++)a.push({id:'cpu-'+type+'-'+level,name:names[type]+' · carga '+level,detail:'Carga '+(level===1?'leve':level===2?'moderada':level===3?'alta':'máxima')});return a})()},
+ {id:'gpu',title:'GPU · 12 testes',items:(()=>{const a=[];[320,480,640].forEach((width,i)=>[8,20,36,52].forEach((loops,j)=>a.push({id:'gpu-'+width+'-'+loops,name:'Renderização '+width+' px · nível '+(j+1),detail:'Shader procedural · '+loops+' camadas'})));return a})()},
+ {id:'ram',title:'Memória · 12 testes',items:(()=>{const a=[];['Sequencial','Acesso espaçado','Cópia e leitura'].forEach((pattern,i)=>[1,2,4,8].forEach(mb=>a.push({id:'ram-'+i+'-'+mb,name:pattern+' · '+mb+' MB',detail:'Escrita/leitura em buffer tipado'})));return a})()},
+ {id:'cam',title:'Câmera e imagem · 16 testes',items:[
+  ['cam-api','API de câmera','Suporte a getUserMedia'],['cam-count','Módulos disponíveis','Câmeras enumeradas'],['cam-start','Tempo de inicialização','Tempo até a prévia'],['cam-name','Identificação do módulo','Rótulo informado pelo sistema'],['cam-resolution','Resolução ativa','Dimensões da prévia'],['cam-max','Resolução máxima exposta','Limite informado pela API'],['cam-fps','Taxa de quadros','FPS da prévia'],['cam-stability','Regularidade dos quadros','Variação entre quadros'],['cam-focus','Controles de foco','Modos expostos pela API'],['cam-exposure','Controles de exposição','Modos expostos pela API'],['cam-white','Balanço de branco','Modos expostos pela API'],['cam-zoom','Faixa de zoom','Capacidade informada pela API'],['cam-torch','Flash/lanterna','Suporte informado pela API'],['cam-photo','Captura da imagem','Tempo e tamanho do arquivo'],['photo-exposure','Exposição da foto','Distribuição de luminosidade'],['photo-detail','Detalhes e recorte','Bordas, contraste e áreas cortadas']
+ ].map(x=>({id:x[0],name:x[1],detail:x[2]}))}
+];
+function renderTestCatalog(){const root=$('#catalogGroups');if(!root)return;root.innerHTML=catalogDefs.map(group=>'<details class="catalog-group"><summary><span>'+group.title+'</span><span class="catalog-count">'+group.items.length+' verificações</span></summary><div class="catalog-list">'+group.items.map(item=>'<div class="catalog-row" data-subtest="'+item.id+'"><div>'+item.name+'<small>'+item.detail+'</small></div><span class="catalog-state">Aguardando</span></div>').join('')+'</div></details>').join('')}
+function setSubtest(id,state,value){const row=$('[data-subtest="'+id+'"]');if(!row)return;const el=row.querySelector('.catalog-state');el.textContent=value||state;el.className='catalog-state '+(state==='OK'?'done':state==='Executando'?'running':state==='Não exposto'?'na':'')}
+function liveStep(label,detail){const current=$('#liveCurrent');if(current)current.innerHTML='<b>'+label+'</b><small>'+detail+'</small>';const log=$('#liveLog');if(log){const row=document.createElement('div');row.className='live-log-row';row.innerHTML='<span>'+label+'</span><b class="running">Executando</b>';log.prepend(row);while(log.children.length>7)log.lastElementChild.remove();return row}return null}
+function finishLiveRow(row,value){if(!row)return;const b=row.querySelector('b');if(b){b.textContent=value;b.className='ok'}}
+const nextPaint=()=>new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+async function cpuCaseRun(type,level,duration=165){
+ const start=performance.now(),deadline=start+duration;let units=0,x=(0x12345678+level)|0,seed=x;
+ while(performance.now()<deadline){
+  if(type==='integer'){const count=65000*level;for(let i=0;i<count;i++){x=(Math.imul(x^(x>>>15),1|x)+0x6d2b79f5)|0;x^=x>>>13}units+=count}
+  else if(type==='float'){const count=35000*level;let z=x;for(let i=0;i<count;i++)z=Math.sqrt(Math.abs(z)+1.01)*1.000001+Math.sin(i*.013)*.0001;seed=z;units+=count*5}
+  else if(type==='prime'){const limit=3500+level*3200,mark=new Uint8Array(limit+1);for(let p=2;p*p<=limit;p++)if(!mark[p])for(let q=p*p;q<=limit;q+=p)mark[q]=1;let found=0;for(let p=2;p<=limit;p++)if(!mark[p])found++;units+=limit*Math.log(Math.max(2,limit));seed+=found}
+  else if(type==='matrix'){const n=10+level*6,A=new Float32Array(n*n),B=new Float32Array(n*n),C=new Float32Array(n*n);for(let i=0;i<A.length;i++){A[i]=(i%17)*.13;B[i]=(i%13)*.17}for(let i=0;i<n;i++)for(let k=0;k<n;k++){const av=A[i*n+k];for(let j=0;j<n;j++)C[i*n+j]+=av*B[k*n+j]}units+=2*n*n*n;seed+=C[(n*n)>>1]}
+  else{const size=128*level*2,arr=new Array(size);for(let i=0;i<size;i++){seed=(Math.imul(seed,1664525)+1013904223)|0;arr[i]=seed>>>0}arr.sort((a,b)=>a-b);units+=size*Math.log2(size)}
+ }
+ const elapsed=Math.max(1,performance.now()-start),rate=units/(elapsed/1000);
+ const floors={integer:100000,float:120000,prime:100000,matrix:80000,sort:60000},ceilings={integer:14000000,float:18000000,prime:12000000,matrix:14000000,sort:5500000};
+ return {rate,score:scoreLog(rate,floors[type],ceilings[type]),elapsed,seed};
+}
+async function runCpuSuite(){
+ const types=[['integer','Inteiros'],['float','Ponto flutuante'],['prime','Números primos'],['matrix','Matrizes'],['sort','Ordenação']],scores=[],rates=[];
+ let index=0;
+ for(const [type,label] of types)for(let level=1;level<=4;level++){
+  index++;const id='cpu-'+type+'-'+level,row=liveStep('CPU '+index+'/20 · '+label,'Carga '+level+' de 4. Operações matemáticas e movimentação real de dados.');
+  setSubtest(id,'Executando','Executando');setProgress(8+(index/20)*29,'CPU · '+label+' · carga '+level);
+  const result=await cpuCaseRun(type,level);scores.push(result.score);rates.push(result.rate);
+  const value=Math.round(result.rate).toLocaleString('pt-BR')+' unid/s · índice '+result.score;
+  setSubtest(id,'OK',value);finishLiveRow(row,value);await nextPaint();
+ }
+ return {score:Math.round(scores.reduce((a,b)=>a+b,0)/scores.length),rate:Math.round(rates.reduce((a,b)=>a+b,0)/rates.length),tests:scores.length};
+}
+async function runGpuSuite(){
+ const canvas=document.createElement('canvas'),g=canvas.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'})||canvas.getContext('webgl',{antialias:false,alpha:false,powerPreference:'high-performance'});
+ if(!g){catalogDefs.find(x=>x.id==='gpu').items.forEach(x=>setSubtest(x.id,'Não exposto','WebGL indisponível'));return {score:null,fps:null,tests:0}}
+ const is2=typeof WebGL2RenderingContext!=='undefined'&&g instanceof WebGL2RenderingContext,nl=String.fromCharCode(10);
+ const vs=(is2?['#version 300 es','in vec2 p;','void main(){gl_Position=vec4(p,0.,1.);}']:['attribute vec2 p;','void main(){gl_Position=vec4(p,0.,1.);}']).join(nl);
+ const fs=(is2?['#version 300 es','precision highp float;','uniform float t;uniform vec2 r;uniform float count;','out vec4 outColor;','void main(){vec2 uv=gl_FragCoord.xy/r;vec3 c=vec3(0.);for(int i=0;i<64;i++){if(float(i)<count){float f=float(i)+1.;vec2 q=uv-.5;q+=vec2(sin(t*.7+f*.13),cos(t*.5+f*.11))*.11;float d=length(q);float v=.018/(abs(d-fract(f*.071)*.62)+.012);c+=vec3(.23+f*.004,.31,.48)*v*.018;}}outColor=vec4(c,1.);}']:['precision highp float;','uniform float t;uniform vec2 r;uniform float count;','void main(){vec2 uv=gl_FragCoord.xy/r;vec3 c=vec3(0.);for(int i=0;i<64;i++){if(float(i)<count){float f=float(i)+1.;vec2 q=uv-.5;q+=vec2(sin(t*.7+f*.13),cos(t*.5+f*.11))*.11;float d=length(q);float v=.018/(abs(d-fract(f*.071)*.62)+.012);c+=vec3(.23+f*.004,.31,.48)*v*.018;}}gl_FragColor=vec4(c,1.);}']).join(nl);
+ function makeShader(type,source){const sh=g.createShader(type);g.shaderSource(sh,source);g.compileShader(sh);if(!g.getShaderParameter(sh,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(sh));return sh}
+ let scores=[],fpsValues=[];
+ try{
+  const program=g.createProgram();g.attachShader(program,makeShader(g.VERTEX_SHADER,vs));g.attachShader(program,makeShader(g.FRAGMENT_SHADER,fs));g.linkProgram(program);if(!g.getProgramParameter(program,g.LINK_STATUS))throw Error(g.getProgramInfoLog(program));g.useProgram(program);
+  const buffer=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,buffer);g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),g.STATIC_DRAW);
+  const loc=g.getAttribLocation(program,'p');g.enableVertexAttribArray(loc);g.vertexAttribPointer(loc,2,g.FLOAT,false,0,0);
+  const ut=g.getUniformLocation(program,'t'),ur=g.getUniformLocation(program,'r'),uc=g.getUniformLocation(program,'count');
+  const widths=[320,480,640],loads=[8,20,36,52];let index=0;
+  for(const width of widths)for(const load of loads){
+   index++;const id='gpu-'+width+'-'+load,row=liveStep('GPU '+index+'/12 · '+width+' px','Renderização WebGL com '+load+' camadas de shader por quadro.');
+   setSubtest(id,'Executando','Executando');canvas.width=width;canvas.height=Math.round(width*.75);g.viewport(0,0,canvas.width,canvas.height);g.uniform2f(ur,canvas.width,canvas.height);g.uniform1f(uc,load);
+   let frames=0;const started=performance.now();
+   await new Promise(resolve=>{function frame(now){g.uniform1f(ut,now/1000);g.drawArrays(g.TRIANGLE_STRIP,0,4);frames++;if(now-started<210)requestAnimationFrame(frame);else resolve()}requestAnimationFrame(frame)});
+   const elapsed=(performance.now()-started)/1000,fps=frames/elapsed,score=gpuRating(fps);fpsValues.push(fps);if(score!==null)scores.push(score);
+   const value=fps.toFixed(1)+' FPS · '+score+'/100';setSubtest(id,'OK',value);finishLiveRow(row,value);setProgress(38+(index/12)*25,'GPU · renderização '+index+'/12');await nextPaint();
+  }
+  g.getExtension('WEBGL_lose_context')?.loseContext();
+ }catch(e){console.warn('GPU suite',e);catalogDefs.find(x=>x.id==='gpu').items.forEach(x=>{if(!scores.length)setSubtest(x.id,'Não exposto','Falha no shader')});return {score:null,fps:null,tests:0}}
+ return {score:scores.length?Math.round(scores.reduce((a,b)=>a+b,0)/scores.length):null,fps:fpsValues.length?fpsValues.reduce((a,b)=>a+b,0)/fpsValues.length:null,tests:scores.length};
+}
+async function ramCaseRun(pattern,mb,duration=85){
+ const length=mb*1024*1024/4;let a,b;try{a=new Uint32Array(length);b=pattern===2?new Uint32Array(length):null}catch(e){return null}
+ let moved=0,checksum=0,seed=0x9e3779b9;const start=performance.now();
+ do{
+  if(pattern===0){for(let i=0;i<length;i++)a[i]=(i^seed)>>>0;for(let i=0;i<length;i++)checksum=(checksum+a[i])>>>0;moved+=length*8}
+  else if(pattern===1){for(let i=0;i<length;i+=16){a[i]=(i^seed)>>>0;checksum=(checksum+a[i])>>>0}moved+=Math.ceil(length/16)*8}
+  else{a.fill(seed);b.set(a);for(let i=0;i<length;i+=32)checksum=(checksum+b[i])>>>0;moved+=length*8}
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+ }while(performance.now()-start<duration);
+ const elapsed=Math.max(1,performance.now()-start),mbps=moved/1024/1024/(elapsed/1000);
+ return {mbps,score:scoreLog(mbps,80,8500),checksum};
+}
+async function runRamSuite(){
+ const patterns=[['Sequencial',0],['Espaçado',1],['Cópia',2]],scores=[],rates=[];let index=0;
+ for(const [name,pattern] of patterns)for(const mb of [1,2,4,8]){
+  index++;const id='ram-'+pattern+'-'+mb,row=liveStep('RAM '+index+'/12 · '+name,'Buffer de '+mb+' MB. Escrita, leitura e acesso de memória.');
+  setSubtest(id,'Executando','Executando');setProgress(64+(index/12)*19,'Memória · '+name+' · '+mb+' MB');
+  const result=await ramCaseRun(pattern,mb);if(result){scores.push(result.score);rates.push(result.mbps);const value=result.mbps.toFixed(0)+' MB/s · índice '+result.score;setSubtest(id,'OK',value);finishLiveRow(row,value)}else{setSubtest(id,'Não exposto','Memória insuficiente');finishLiveRow(row,'Não executado')}
+  await nextPaint();
+ }
+ return {score:scores.length?Math.round(scores.reduce((a,b)=>a+b,0)/scores.length):null,rate:rates.length?Math.round(rates.reduce((a,b)=>a+b,0)/rates.length):0,tests:scores.length};
+}
+
 async function cpuRun(ms=1300){let n=0,x=0x12345678;const start=performance.now();while(performance.now()-start<ms){for(let i=0;i<60000;i++){x=(Math.imul(x^(x>>>15),1|x)+0x6d2b79f5)|0;x^=x>>>13;n++}await new Promise(r=>setTimeout(r,0))}return n/((performance.now()-start)/1000)}
 async function gpuRun(){return new Promise((resolve,reject)=>{const canvas=document.createElement('canvas');canvas.width=Math.min(720,Math.max(320,innerWidth*devicePixelRatio));canvas.height=Math.min(520,Math.max(240,innerHeight*.42*devicePixelRatio));const g=canvas.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'})||canvas.getContext('webgl',{antialias:false,alpha:false,powerPreference:'high-performance'});if(!g){resolve(null);return}const is2=typeof WebGL2RenderingContext!=='undefined'&&g instanceof WebGL2RenderingContext;const nl=String.fromCharCode(10);const vs=(is2?['#version 300 es','in vec2 p;','void main(){gl_Position=vec4(p,0.,1.);}']:['attribute vec2 p;','void main(){gl_Position=vec4(p,0.,1.);}']).join(nl);const fs=(is2?['#version 300 es','precision mediump float;','uniform float t;','uniform vec2 r;','out vec4 fragColor;','void main(){vec2 uv=gl_FragCoord.xy/r;vec3 c=vec3(0.);for(int i=0;i<36;i++){float fi=float(i);vec2 q=uv-.5;q.x+=sin(t*.7+fi*.37)*.18;q.y+=cos(t*.5+fi*.21)*.18;float d=length(q);float v=.003/(abs(d-(.08+fi*.009))+.004);c+=vec3(.25+.02*fi,.35,.75)*v*.08;}fragColor=vec4(c,1.);}']:['precision mediump float;','uniform float t;','uniform vec2 r;','void main(){vec2 uv=gl_FragCoord.xy/r;vec3 c=vec3(0.);for(int i=0;i<28;i++){float fi=float(i);vec2 q=uv-.5;q.x+=sin(t*.7+fi*.37)*.18;q.y+=cos(t*.5+fi*.21)*.18;float d=length(q);float v=.003/(abs(d-(.08+fi*.009))+.004);c+=vec3(.25+.02*fi,.35,.75)*v*.08;}gl_FragColor=vec4(c,1.);}']).join(nl);function shader(type,src){const sh=g.createShader(type);g.shaderSource(sh,src);g.compileShader(sh);if(!g.getShaderParameter(sh,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(sh));return sh}try{const pr=g.createProgram();g.attachShader(pr,shader(g.VERTEX_SHADER,vs));g.attachShader(pr,shader(g.FRAGMENT_SHADER,fs));g.linkProgram(pr);if(!g.getProgramParameter(pr,g.LINK_STATUS))throw Error(g.getProgramInfoLog(pr));g.useProgram(pr);const buf=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,buf);g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),g.STATIC_DRAW);const loc=g.getAttribLocation(pr,'p');g.enableVertexAttribArray(loc);g.vertexAttribPointer(loc,2,g.FLOAT,false,0,0);const ut=g.getUniformLocation(pr,'t'),ur=g.getUniformLocation(pr,'r');g.uniform2f(ur,canvas.width,canvas.height);let frames=0;const start=performance.now();function frame(now){g.uniform1f(ut,now/1000);g.viewport(0,0,canvas.width,canvas.height);g.drawArrays(g.TRIANGLE_STRIP,0,4);frames++;if(now-start<4200)raf=requestAnimationFrame(frame);else{cancelAnimationFrame(raf);const fps=frames/((now-start)/1000);g.getExtension('WEBGL_lose_context')?.loseContext();resolve(fps)}}raf=requestAnimationFrame(frame)}catch(e){g.getExtension('WEBGL_lose_context')?.loseContext();reject(e)}})}async function ramRun(){const mb=16;const length=mb*1024*1024/4;let a;const t=performance.now();try{a=new Uint32Array(length);a.fill(0x9e3779b9);let sum=0;for(let i=0;i<length;i++)sum=(sum+a[i])>>>0;const elapsed=performance.now()-t;return {mb,mbps:(mb*2)/(elapsed/1000),sum}}catch{return {mb:0,mbps:0,sum:0}}}
 async function stabilityRun(){const rates=[];for(let k=0;k<4;k++){rates.push(await cpuRun(360));await new Promise(r=>setTimeout(r,65))}const avg=rates.reduce((a,b)=>a+b,0)/rates.length;const variance=rates.reduce((a,b)=>a+Math.pow(b-avg,2),0)/rates.length;const cv=Math.sqrt(variance)/Math.max(1,avg);return Math.max(1,Math.min(100,Math.round(100-cv*180)))}
@@ -179,21 +267,31 @@ function weightedScore(parts){const weights={cpu:35,gpu:35,ram:15,stability:15};
 function makeMessage(s){const b=gradeFor(s);const options=messages.slice(b.start,b.start+5);return options[Math.floor(Math.random()*options.length)]}
 function historySave(r){try{const h=JSON.parse(localStorage.getItem('ml-history')||'[]');h.unshift(r);localStorage.setItem('ml-history',JSON.stringify(h.slice(0,8)));renderHistory()}catch{}}
 function renderHistory(){try{const h=JSON.parse(localStorage.getItem('ml-history')||'[]');$('#history').innerHTML=h.length?h.map(x=>'<div class="history-item"><span>'+new Date(x.date).toLocaleString('pt-BR')+'</span><strong>'+x.score+'/100</strong></div>').join(''):'<div class="sub">Nenhum benchmark salvo ainda.</div>'}catch{}}
-async function run(){if(busy)return;busy=true;lastResult=null;$('#start').disabled=true;$('#again').disabled=true;$('#result').classList.remove('show');$('#browserStatus').textContent='Executando';$$('.test-result').forEach(e=>e.textContent='...');$$('.test .bar i').forEach(e=>e.style.width='0');$('#score').textContent='…';$('#grade').textContent='Testando dispositivo';$('#gradeNote').textContent='Mantenha esta aba aberta durante a medição.';const started=performance.now();try{
-setProgress(4,'Preparando ambiente');await new Promise(r=>setTimeout(r,250));
-setProgress(10,'Medindo processador');const cpu=await cpuRun();const cpuScore=scoreLog(cpu,150000,7500000);updateTest('cpu',cpuScore,'Operações JavaScript por segundo: '+Math.round(cpu).toLocaleString('pt-BR'));setProgress(37,'Processador concluído');
-setProgress(40,'Renderizando carga gráfica');const fps=await gpuRun();const gpuScore=gpuRating(fps);updateTest('gpu',gpuScore,fps===null?'WebGL indisponível':'Renderização: '+fps.toFixed(1)+' FPS');setProgress(70,'GPU concluída');
-setProgress(73,'Testando memória');const ram=await ramRun();const ramScore=ram.mbps?scoreLog(ram.mbps,40,2400):null;updateTest('ram',ramScore,ram.mbps?'Leitura e escrita estimadas: '+Math.round(ram.mbps)+' MB/s':'Memória indisponível');setProgress(88,'Memória concluída');
-setProgress(91,'Verificando estabilidade');const stability=await stabilityRun();updateTest('stability',stability);setProgress(100,'Benchmark finalizado');
-const total=weightedScore({cpu:cpuScore,gpu:gpuScore,ram:ramScore,stability});const b=gradeFor(total);const msg=makeMessage(total);lastResult={score:total,cpu:cpuScore,gpu:gpuScore,ram:ramScore,stability,date:new Date().toISOString(),device:$('#ua').textContent};$('#score').textContent=total;$('#ring').style.background='conic-gradient('+b.color+' '+(total*3.6)+'deg,#30334a 0deg)';$('#grade').textContent=b.name;$('#grade').style.color=b.color;$('#gradeNote').textContent=msg;$('#verdict').textContent='Avaliação: '+b.name;$('#message').textContent=msg+' CPU '+cpuScore+', GPU '+(gpuScore===null?'N/D':gpuScore)+', memória '+(ramScore===null?'N/D':ramScore)+' e estabilidade '+stability+'.';$('#runTime').textContent=((performance.now()-started)/1000).toFixed(1)+' s';$('#result').classList.add('show');historySave(lastResult)
-}catch(e){$('#grade').textContent='Teste interrompido';$('#gradeNote').textContent='O navegador não conseguiu concluir uma das etapas. Feche outras abas e tente novamente.';console.error(e)}finally{busy=false;$('#start').disabled=false;$('#again').disabled=false;$('#browserStatus').textContent='Pronto';$('#progress').classList.add('hidden')}}
+
+async function run(){
+ if(busy)return;busy=true;lastResult=null;$('#start').disabled=true;$('#again').disabled=true;$('#result').classList.remove('show');$('#browserStatus').textContent='Executando bateria';$('#liveBench').classList.remove('hidden');$('#liveLog').innerHTML='';$('#liveElapsed').textContent='0,0 s';$('#liveCurrent').textContent='Preparando as 44 cargas de CPU, GPU e memória.';
+ $$('.test-result').forEach(e=>e.textContent='...');$$('.test .bar i').forEach(e=>e.style.width='0');$('#score').textContent='…';$('#grade').textContent='Executando';$('#gradeNote').textContent='Acompanhe cada carga na área Execução ao vivo.';const started=performance.now();const timer=setInterval(()=>{$('#liveElapsed').textContent=((performance.now()-started)/1000).toFixed(1).replace('.',',')+' s'},150);
+ try{
+  setProgress(2,'Preparando ambiente');await nextPaint();
+  liveStep('Início da bateria','20 cargas de CPU, 12 cargas gráficas e 12 testes de memória.');
+  const cpu=await runCpuSuite();const cpuScore=cpu.score;updateTest('cpu',cpuScore,'20 microtestes · média '+cpu.rate.toLocaleString('pt-BR')+' unidades/s');
+  const gpu=await runGpuSuite();const gpuScore=gpu.score;updateTest('gpu',gpuScore,gpu.fps===null?'WebGL indisponível':gpu.tests+' cenários · média '+gpu.fps.toFixed(1)+' FPS');
+  const ram=await runRamSuite();const ramScore=ram.score;updateTest('ram',ramScore,ram.tests+' cargas · média '+ram.rate.toLocaleString('pt-BR')+' MB/s');
+  setProgress(84,'Verificando estabilidade');const stabRow=liveStep('Estabilidade · 4 rodadas','Comparando a variação entre pequenas cargas consecutivas.');const stability=await stabilityRun();updateTest('stability',stability,'Consistência entre quatro rodadas');setSubtest('cpu-integer-1','OK',$('[data-subtest="cpu-integer-1"] .catalog-state').textContent);
+  finishLiveRow(stabRow,stability+'/100');setProgress(100,'Bateria concluída');
+  catalogDefs.find(x=>x.id==='cam').items.forEach(x=>{const el=$('[data-subtest="'+x.id+'"] .catalog-state');if(el&&el.textContent==='Aguardando')setSubtest(x.id,'Pendente','Aguardando câmera/foto')});
+  const total=weightedScore({cpu:cpuScore,gpu:gpuScore,ram:ramScore,stability});const band=gradeFor(total),msg='Índice calculado a partir de 20 cargas de CPU, 12 cenários WebGL, 12 operações de memória e estabilidade. '+(gpuScore===null?'A GPU não pôde ser medida nesta sessão. ':'')+'Os resultados descrevem o navegador e as condições desta execução.';
+  lastResult={score:total,cpu:cpuScore,gpu:gpuScore,ram:ramScore,stability,date:new Date().toISOString(),device:$('#ua').textContent};
+  $('#score').textContent=total;$('#ring').style.background='conic-gradient('+band.color+' '+(total*3.6)+'deg,#d8d7cf 0deg)';$('#grade').textContent=band.name;$('#grade').style.color=band.color;$('#gradeNote').textContent=msg;$('#verdict').textContent='Resultado da bateria: '+band.name;$('#message').textContent=msg+' CPU '+cpuScore+'/100, GPU '+(gpuScore===null?'N/D':gpuScore+'/100')+', memória '+(ramScore===null?'N/D':ramScore+'/100')+' e estabilidade '+stability+'/100.';$('#runTime').textContent=((performance.now()-started)/1000).toFixed(1)+' s';$('#result').classList.add('show');historySave(lastResult);liveStep('Bateria finalizada','44 cargas computacionais concluídas. Os 16 testes de câmera aguardam permissão e foto.');
+ }catch(e){$('#grade').textContent='Teste interrompido';$('#gradeNote').textContent='Uma etapa falhou. Consulte o console de execução e tente novamente.';console.error(e)}finally{clearInterval(timer);busy=false;$('#start').disabled=false;$('#again').disabled=false;$('#browserStatus').textContent='Pronto';$('#progress').classList.add('hidden')}
+}
 $('#start').addEventListener('click',run);$('#again').addEventListener('click',run);$('#reset').addEventListener('click',()=>{if(busy)return;lastResult=null;$('#score').textContent='--';$('#grade').textContent='Aguardando benchmark';$('#gradeNote').textContent='Execute os testes para descobrir a nota do aparelho.';$('#ring').style.background='conic-gradient(var(--purple) 0deg,#30334a 0deg)';$('#runTime').textContent='Ainda sem teste';$('#result').classList.remove('show');$$('.test-result').forEach(e=>e.textContent='--');$$('.test .bar i').forEach(e=>e.style.width='0');$('#progress').classList.add('hidden')});
 $('#share').addEventListener('click',async()=>{if(!lastResult)return;const text='Mobile Lab · '+lastResult.score+'/100\nCPU '+lastResult.cpu+' · GPU '+(lastResult.gpu===null?'N/D':lastResult.gpu)+' · RAM '+(lastResult.ram===null?'N/D':lastResult.ram)+' · Estabilidade '+lastResult.stability+'\nResultado de benchmark no navegador.';try{if(navigator.share)await navigator.share({title:'Meu resultado Mobile Lab',text});else{await navigator.clipboard.writeText(text);$('#share').textContent='Copiado!';setTimeout(()=>$('#share').textContent='Compartilhar resultado',1800)}}catch{}});
 $('#clearHistory').addEventListener('click',()=>{localStorage.removeItem('ml-history');renderHistory()});
 
 // Estado inicial explícito: nenhuma nota existe até o usuário iniciar um teste.
 $('#score').textContent='--';$('#grade').textContent='Aguardando benchmark';$('#gradeNote').textContent='Nenhum teste foi executado nesta sessão.';$('#runTime').textContent='Ainda sem teste';$('#ring').style.background='conic-gradient(var(--purple) 0deg,#30334a 0deg)';$('#result').classList.remove('show');$$('.test-result').forEach(e=>e.textContent='--');$$('.test .bar i').forEach(e=>e.style.width='0');
-detect();renderHistory();
+detect();renderHistory();renderTestCatalog();
 
 
 const autoTab=$('#autoTab'),visualTab=$('#visualTab'),autoPanel=$('#autoPanel'),camPanel=$('#camPanel');let camStream=null,camTrack=null,camRaf=0,camLast=0,camSamples=[],camStartMeasure=0,camPhotoUrl=null,camDevices=[],camFpsValue=0,camJitterValue=1,camStartupValue=9999;
