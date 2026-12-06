@@ -12,6 +12,30 @@ button{font:inherit}.wrap{width:min(1120px,calc(100% - 36px));margin:auto}.top{d
 @media(max-width:760px){.grid{grid-template-columns:1fr}.hero{padding:40px 0 22px}.panel{padding:18px}.details{grid-template-columns:repeat(2,1fr)}.device{grid-template-columns:repeat(3,1fr)}.ring{width:170px;height:170px}.score-inner strong{font-size:49px}}
 @media(max-width:390px){.wrap{width:calc(100% - 24px)}.device{gap:6px}.metric{padding:10px}.metric b{font-size:17px}.actions{flex-direction:column}.top{padding-top:16px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
+
+.mode-switch{display:flex;gap:8px;margin:0 0 18px;padding:6px;border:1px solid var(--line);background:#0e1220;border-radius:16px;width:max-content;max-width:100%}
+.mode-tab{border:0;border-radius:11px;padding:11px 16px;background:transparent;color:var(--muted);font-weight:750;font-size:13px;cursor:pointer}
+.mode-tab.active{color:#0a0d16;background:linear-gradient(105deg,#a18aff,#64dce9);box-shadow:0 5px 18px #7961ff30}
+#visualPanel{margin-bottom:18px}
+.visual-layout{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:17px}
+.zebra-stage{position:relative;overflow:hidden;border:1px solid #313b55;border-radius:18px;background:radial-gradient(ellipse at 50% 45%,#273049,#101522 65%,#080b13);min-height:390px}
+#zebraCanvas{display:block;width:100%;height:390px;touch-action:none;cursor:grab}
+#zebraCanvas:active{cursor:grabbing}
+.zebra-hud{position:absolute;left:13px;top:13px;display:flex;gap:7px;flex-wrap:wrap;pointer-events:none}
+.hud-chip{padding:6px 9px;border-radius:9px;background:#090d18b8;border:1px solid #ffffff18;color:#dce5f8;font-size:11px;backdrop-filter:blur(8px)}
+.zebra-help{position:absolute;bottom:13px;left:13px;right:13px;text-align:center;color:#c2cbe0;font-size:11px;text-shadow:0 2px 8px #000}
+.visual-controls{display:flex;flex-direction:column;gap:10px}
+.visual-stat{padding:13px;border:1px solid #ffffff12;background:#ffffff06;border-radius:14px}
+.visual-stat span{display:block;color:var(--muted);font-size:11px}
+.visual-stat strong{display:block;font-size:24px;letter-spacing:-.8px;margin-top:2px}
+.visual-note{color:var(--muted);font-size:11px;line-height:1.5}
+.visual-controls .btn{width:100%}
+.visual-progress{height:6px;border-radius:20px;background:#ffffff12;overflow:hidden}
+.visual-progress i{display:block;width:0;height:100%;background:linear-gradient(90deg,var(--purple),var(--cyan))}
+.visual-result{padding:13px;border:1px solid #51d7e855;background:#51d7e80d;border-radius:14px}
+.visual-result strong{font-size:18px;display:block}
+@media(max-width:760px){.visual-layout{grid-template-columns:1fr}.zebra-stage{min-height:310px}#zebraCanvas{height:310px}.visual-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.visual-controls .visual-note,.visual-controls .visual-result{grid-column:1/-1}.visual-controls .btn{min-height:46px}}
+@media(max-width:390px){.mode-switch{width:100%}.mode-tab{flex:1;padding:10px 9px;font-size:12px}.visual-controls{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -19,11 +43,12 @@ button{font:inherit}.wrap{width:min(1120px,calc(100% - 36px));margin:auto}.top{d
 <header class="top"><div class="brand"><div class="logo">M</div><div>Mobile Lab<small>DEVICE PERFORMANCE LAB</small></div></div><div class="status"><i class="dot"></i> Testes locais no navegador</div></header>
 <main>
 <section class="hero"><div class="eyebrow">Benchmark independente · versão 1.0</div><h1>Conheça o limite do seu <span class="gradient">dispositivo.</span></h1><p>Teste processador, gráficos, memória e consistência. Tudo acontece no seu navegador, sem instalar aplicativos.</p></section>
-<section class="grid">
+<div class="mode-switch" role="tablist" aria-label="Tipo de benchmark"><button class="mode-tab active" id="autoTab" role="tab" aria-selected="true">Teste automático</button><button class="mode-tab" id="visualTab" role="tab" aria-selected="false">Laboratório 3D</button></div>
+<section class="grid" id="autoPanel">
 <div class="panel">
 <div class="panel-head"><div><h2>Seu dispositivo</h2><div class="sub">Informações disponibilizadas pelo navegador</div></div><span class="sub" id="browserStatus">Pronto</span></div>
 <div class="device"><div class="metric"><b id="cores">--</b><span>Núcleos lógicos</span></div><div class="metric"><b id="memory">--</b><span>RAM estimada</span></div><div class="metric"><b id="gpu">--</b><span>WebGL</span></div></div>
-<div style="margin-top:17px"><div class="sub" style="margin-bottom:5px">Identificação do navegador</div><div id="ua" style="font-size:12px;color:#c2cbe0;overflow-wrap:anywhere">Detectando...</div></div>
+<div style="margin-top:17px"><div class="sub" style="margin-bottom:5px">Identificação informada pelo navegador (pode ser reduzida)</div><div id="ua" style="font-size:12px;color:#c2cbe0;overflow-wrap:anywhere">Detectando...</div></div>
 <div class="notice">Os navegadores não revelam o modelo exato do processador ou da GPU em todos os aparelhos. O Mobile Lab mede o desempenho observado, não inventa especificações.</div>
 <div class="actions"><button class="btn" id="start">▶ Iniciar benchmark completo</button><button class="btn secondary" id="reset">Limpar</button></div>
 <div class="progress hidden" id="progress"><div class="progressline"><span id="phase">Preparando testes...</span><span id="percent">0%</span></div><div class="bar"><i id="progressBar"></i></div></div>
@@ -40,6 +65,28 @@ button{font:inherit}.wrap{width:min(1120px,calc(100% - 36px));margin:auto}.top{d
 <div class="result" id="result"><div class="notice" style="margin-top:15px"><h3 id="verdict">Resultado</h3><p id="message"></p></div><div class="actions"><button class="btn" id="share">Compartilhar resultado</button><button class="btn secondary" id="again">Testar novamente</button></div></div>
 </div>
 </section>
+
+<section class="panel hidden" id="visualPanel">
+  <div class="panel-head"><div><h2>Laboratório 3D · Zebra</h2><div class="sub">Cena 3D interativa com carga contínua de CPU e GPU</div></div><span class="sub" id="visualStatus">Cena pronta</span></div>
+  <div class="visual-layout">
+    <div class="zebra-stage">
+      <canvas id="zebraCanvas" aria-label="Modelo 3D de uma zebra. Arraste para girar."></canvas>
+      <div class="zebra-hud"><span class="hud-chip">WEBGL · 3D</span><span class="hud-chip" id="liveFps">-- FPS</span></div>
+      <div class="zebra-help">Arraste com o dedo ou mouse para girar · use dois dedos/roda para aproximar</div>
+    </div>
+    <div class="visual-controls">
+      <div class="visual-stat"><span>Taxa de quadros ao vivo</span><strong id="visualFps">-- FPS</strong></div>
+      <div class="visual-stat"><span>Tempo por quadro</span><strong id="visualFrame">-- ms</strong></div>
+      <button class="btn" id="visualStart">▶ Avaliar cena por 20 s</button>
+      <button class="btn secondary" id="rotateToggle">Pausar rotação</button>
+      <button class="btn secondary" id="cameraReset">Centralizar zebra</button>
+      <div class="visual-progress"><i id="visualProgress"></i></div>
+      <div class="visual-note">A avaliação mede a fluidez da cena enquanto o modelo é atualizado e renderizado. Gire a zebra durante o teste para explorar a cena. O resultado é separado do benchmark automático.</div>
+      <div class="visual-result hidden" id="visualResult"><span class="sub">Resultado visual</span><strong id="visualScore">--/100</strong><span class="sub" id="visualSummary"></span></div>
+    </div>
+  </div>
+  <div class="notice">A cena é gerada localmente por WebGL, sem baixar modelos externos. A pontuação visual depende da resolução, taxa de atualização, navegador e temperatura do aparelho.</div>
+</section>
 <section class="section"><h2 class="section-title">O que estamos medindo</h2><p class="section-desc">Quatro cargas independentes formam a pontuação final.</p><div class="details">
 <div class="detail"><b>01 · CPU</b><p>Operações matemáticas e iterações determinísticas para estimar a velocidade de execução JavaScript.</p></div>
 <div class="detail"><b>02 · GPU</b><p>Cena procedural renderizada em WebGL. A taxa de quadros e a estabilidade da renderização entram na nota.</p></div>
@@ -48,7 +95,7 @@ button{font:inherit}.wrap{width:min(1120px,calc(100% - 36px));margin:auto}.top{d
 </div></section>
 <section class="section" style="padding-top:0"><div class="panel"><div class="panel-head"><div><h2>Histórico neste aparelho</h2><div class="sub">Armazenado localmente neste navegador</div></div><button class="btn secondary" id="clearHistory" style="padding:9px 12px;font-size:11px">Apagar histórico</button></div><div class="history" id="history"><div class="sub">Nenhum benchmark salvo ainda.</div></div></div></section>
 </main>
-<footer class="footer"><span>© 2026 Mobile Lab · Benchmark experimental</span><span>Resultados variam conforme navegador, temperatura, energia e processos em segundo plano.</span></footer>
+<footer class="footer"><span>© 2026 Mobile Lab · Benchmark experimental · v1.1</span><span>Resultados variam conforme navegador, temperatura, energia e processos em segundo plano.</span></footer>
 </div>
 <script>
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -116,27 +163,116 @@ const bands=[
 let busy=false,lastResult=null,gl=null,raf=0;
 function detect(){const ua=navigator.userAgent;$('#cores').textContent=navigator.hardwareConcurrency||'N/D';$('#memory').textContent=navigator.deviceMemory?navigator.deviceMemory+' GB':'N/D';$('#ua').textContent=ua.slice(0,180);try{const c=document.createElement('canvas');gl=c.getContext('webgl2')||c.getContext('webgl');if(gl){const d=gl.getExtension('WEBGL_debug_renderer_info');$('#gpu').textContent=d?gl.getParameter(d.UNMASKED_RENDERER_WEBGL).replace(/^ANGLE \(/,'').slice(0,22):'WebGL ativo'}else $('#gpu').textContent='Indisponível'}catch{$('#gpu').textContent='Indisponível'}}
 function setProgress(p,label){$('#progress').classList.remove('hidden');$('#phase').textContent=label;$('#percent').textContent=Math.round(p)+'%';$('#progressBar').style.width=p+'%'}
-function updateTest(id,score){const el=$('[data-test="'+id+'"]');el.querySelector('.test-result').textContent=score+'/100';el.querySelector('.bar i').style.width=score+'%'}
+function updateTest(id,score,note){const el=$('[data-test="'+id+'"]');el.querySelector('.test-result').textContent=score===null?'N/D':score+'/100';el.querySelector('.bar i').style.width=(score===null?0:score)+'%';if(note)el.querySelector('.test-info small').textContent=note}
 function scoreLog(value,low,high){return Math.max(1,Math.min(100,Math.round(100*Math.log(Math.max(value,low)/low)/Math.log(high/low))))}
 async function cpuRun(ms=1300){let n=0,x=0x12345678;const start=performance.now();while(performance.now()-start<ms){for(let i=0;i<60000;i++){x=(Math.imul(x^(x>>>15),1|x)+0x6d2b79f5)|0;x^=x>>>13;n++}await new Promise(r=>setTimeout(r,0))}return n/((performance.now()-start)/1000)}
 async function gpuRun(){return new Promise((resolve,reject)=>{const canvas=document.createElement('canvas');canvas.width=Math.min(720,Math.max(320,innerWidth*devicePixelRatio));canvas.height=Math.min(520,Math.max(240,innerHeight*.42*devicePixelRatio));const g=canvas.getContext('webgl',{antialias:false,alpha:false,powerPreference:'high-performance'});if(!g){resolve(null);return}const vs='attribute vec2 p; void main(){gl_Position=vec4(p,0.,1.);}';const fs='precision mediump float; uniform float t; uniform vec2 r; void main(){vec2 uv=gl_FragCoord.xy/r; vec3 c=vec3(0.); for(int i=0;i<28;i++){float fi=float(i);vec2 q=uv-.5; q.x+=sin(t*.7+fi*.37)*.18; q.y+=cos(t*.5+fi*.21)*.18; float d=length(q); float v=.003/(abs(d-(.08+fi*.009))+0.004); c+=vec3(.25+.02*fi,.35,.75)*v*.08;} gl_FragColor=vec4(c,1.);}';function shader(type,src){const s=g.createShader(type);g.shaderSource(s,src);g.compileShader(s);if(!g.getShaderParameter(s,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(s));return s}try{const pr=g.createProgram();g.attachShader(pr,shader(g.VERTEX_SHADER,vs));g.attachShader(pr,shader(g.FRAGMENT_SHADER,fs));g.linkProgram(pr);g.useProgram(pr);const b=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),g.STATIC_DRAW);const a=g.getAttribLocation(pr,'p');g.enableVertexAttribArray(a);g.vertexAttribPointer(a,2,g.FLOAT,false,0,0);const ut=g.getUniformLocation(pr,'t'),ur=g.getUniformLocation(pr,'r');g.uniform2f(ur,canvas.width,canvas.height);let frames=0;const start=performance.now();function frame(now){g.uniform1f(ut,now/1000);g.viewport(0,0,canvas.width,canvas.height);g.drawArrays(g.TRIANGLE_STRIP,0,4);frames++;if(now-start<4200){raf=requestAnimationFrame(frame)}else{cancelAnimationFrame(raf);const fps=frames/((now-start)/1000);g.getExtension('WEBGL_lose_context')?.loseContext();resolve(fps)}}raf=requestAnimationFrame(frame)}catch(e){reject(e)}})}
 async function ramRun(){const mb=Math.min(24,Math.max(8,(navigator.deviceMemory||4)*3));const length=mb*1024*1024/4;let a;const t=performance.now();try{a=new Uint32Array(length);a.fill(0x9e3779b9);let sum=0;for(let i=0;i<length;i++)sum=(sum+a[i])>>>0;const elapsed=performance.now()-t;return {mb,mbps:(mb*2)/(elapsed/1000),sum}}catch{return {mb:0,mbps:0,sum:0}}}
-async function stabilityRun(){const times=[];for(let k=0;k<4;k++){const t=performance.now();let z=0;for(let i=0;i<260000;i++)z=(z+Math.sqrt((i%997)+1))%100000;times.push(performance.now()-t);await new Promise(r=>setTimeout(r,40))}const avg=times.reduce((a,b)=>a+b,0)/times.length;const variance=times.reduce((a,b)=>a+Math.pow(b-avg,2),0)/times.length;const cv=Math.sqrt(variance)/avg;return Math.max(1,Math.min(100,Math.round(100-cv*260)))}
+async function stabilityRun(){const rates=[];for(let k=0;k<4;k++){rates.push(await cpuRun(360));await new Promise(r=>setTimeout(r,65))}const avg=rates.reduce((a,b)=>a+b,0)/rates.length;const variance=rates.reduce((a,b)=>a+Math.pow(b-avg,2),0)/rates.length;const cv=Math.sqrt(variance)/Math.max(1,avg);return Math.max(1,Math.min(100,Math.round(100-cv*180)))}
 function gradeFor(s){return bands.find(b=>s>=b.min)}
+function gpuRating(fps){if(fps===null||!Number.isFinite(fps))return null;return Math.max(1,Math.min(100,Math.round(fps<=60?40+fps*(40/60):80+(fps-60)*(20/30))))}
+function weightedScore(parts){const weights={cpu:35,gpu:35,ram:15,stability:15};let sum=0,weight=0;for(const k of Object.keys(weights)){if(parts[k]!==null&&Number.isFinite(parts[k])){sum+=parts[k]*weights[k];weight+=weights[k]}}return weight?Math.round(sum/weight):0}
 function makeMessage(s){const b=gradeFor(s);const options=messages.slice(b.start,b.start+5);return options[Math.floor(Math.random()*options.length)]}
 function historySave(r){try{const h=JSON.parse(localStorage.getItem('ml-history')||'[]');h.unshift(r);localStorage.setItem('ml-history',JSON.stringify(h.slice(0,8)));renderHistory()}catch{}}
 function renderHistory(){try{const h=JSON.parse(localStorage.getItem('ml-history')||'[]');$('#history').innerHTML=h.length?h.map(x=>'<div class="history-item"><span>'+new Date(x.date).toLocaleString('pt-BR')+'</span><strong>'+x.score+'/100</strong></div>').join(''):'<div class="sub">Nenhum benchmark salvo ainda.</div>'}catch{}}
 async function run(){if(busy)return;busy=true;lastResult=null;$('#start').disabled=true;$('#again').disabled=true;$('#result').classList.remove('show');$('#browserStatus').textContent='Executando';$$('.test-result').forEach(e=>e.textContent='...');$$('.test .bar i').forEach(e=>e.style.width='0');$('#score').textContent='…';$('#grade').textContent='Testando dispositivo';$('#gradeNote').textContent='Mantenha esta aba aberta durante a medição.';const started=performance.now();try{
 setProgress(4,'Preparando ambiente');await new Promise(r=>setTimeout(r,250));
-setProgress(10,'Medindo processador');const cpu=await cpuRun();const cpuScore=scoreLog(cpu,180000,1800000);updateTest('cpu',cpuScore);setProgress(37,'Processador concluído');
-setProgress(40,'Renderizando carga gráfica');const fps=await gpuRun();const gpuScore=fps===null?0:Math.max(1,Math.min(100,Math.round(fps/60*100)));updateTest('gpu',gpuScore);setProgress(70,'GPU concluída');
-setProgress(73,'Testando memória');const ram=await ramRun();const ramScore=ram.mbps?scoreLog(ram.mbps,40,1800):0;updateTest('ram',ramScore);setProgress(88,'Memória concluída');
+setProgress(10,'Medindo processador');const cpu=await cpuRun();const cpuScore=scoreLog(cpu,150000,7500000);updateTest('cpu',cpuScore,'Operações JavaScript por segundo: '+Math.round(cpu).toLocaleString('pt-BR'));setProgress(37,'Processador concluído');
+setProgress(40,'Renderizando carga gráfica');const fps=await gpuRun();const gpuScore=gpuRating(fps);updateTest('gpu',gpuScore,fps===null?'WebGL indisponível':'Renderização: '+fps.toFixed(1)+' FPS');setProgress(70,'GPU concluída');
+setProgress(73,'Testando memória');const ram=await ramRun();const ramScore=ram.mbps?scoreLog(ram.mbps,40,2400):null;updateTest('ram',ramScore,ram.mbps?'Leitura e escrita estimadas: '+Math.round(ram.mbps)+' MB/s':'Memória indisponível');setProgress(88,'Memória concluída');
 setProgress(91,'Verificando estabilidade');const stability=await stabilityRun();updateTest('stability',stability);setProgress(100,'Benchmark finalizado');
-const total=Math.round(cpuScore*.35+gpuScore*.35+ramScore*.15+stability*.15);const b=gradeFor(total);const msg=makeMessage(total);lastResult={score:total,cpu:cpuScore,gpu:gpuScore,ram:ramScore,stability,date:new Date().toISOString(),device:$('#ua').textContent};$('#score').textContent=total;$('#ring').style.background='conic-gradient('+b.color+' '+(total*3.6)+'deg,#30334a 0deg)';$('#grade').textContent=b.name;$('#grade').style.color=b.color;$('#gradeNote').textContent=msg;$('#verdict').textContent='Avaliação: '+b.name;$('#message').textContent=msg+' CPU '+cpuScore+', GPU '+gpuScore+', memória '+ramScore+' e estabilidade '+stability+'.';$('#runTime').textContent=((performance.now()-started)/1000).toFixed(1)+' s';$('#result').classList.add('show');historySave(lastResult)
-}catch(e){$('#grade').textContent='Teste interrompido';$('#gradeNote').textContent='O navegador não conseguiu concluir uma das etapas. Feche outras abas e tente novamente.';console.error(e)}finally{busy=false;$('#start').disabled=false;$('#again').disabled=false;$('#browserStatus').textContent='Pronto'}}
+const total=weightedScore({cpu:cpuScore,gpu:gpuScore,ram:ramScore,stability});const b=gradeFor(total);const msg=makeMessage(total);lastResult={score:total,cpu:cpuScore,gpu:gpuScore,ram:ramScore,stability,date:new Date().toISOString(),device:$('#ua').textContent};$('#score').textContent=total;$('#ring').style.background='conic-gradient('+b.color+' '+(total*3.6)+'deg,#30334a 0deg)';$('#grade').textContent=b.name;$('#grade').style.color=b.color;$('#gradeNote').textContent=msg;$('#verdict').textContent='Avaliação: '+b.name;$('#message').textContent=msg+' CPU '+cpuScore+', GPU '+(gpuScore===null?'N/D':gpuScore)+', memória '+(ramScore===null?'N/D':ramScore)+' e estabilidade '+stability+'.';$('#runTime').textContent=((performance.now()-started)/1000).toFixed(1)+' s';$('#result').classList.add('show');historySave(lastResult)
+}catch(e){$('#grade').textContent='Teste interrompido';$('#gradeNote').textContent='O navegador não conseguiu concluir uma das etapas. Feche outras abas e tente novamente.';console.error(e)}finally{busy=false;$('#start').disabled=false;$('#again').disabled=false;$('#browserStatus').textContent='Pronto';$('#progress').classList.add('hidden')}}
 $('#start').addEventListener('click',run);$('#again').addEventListener('click',run);$('#reset').addEventListener('click',()=>{if(busy)return;lastResult=null;$('#score').textContent='--';$('#grade').textContent='Aguardando benchmark';$('#gradeNote').textContent='Execute os testes para descobrir a nota do aparelho.';$('#ring').style.background='conic-gradient(var(--purple) 0deg,#30334a 0deg)';$('#runTime').textContent='Ainda sem teste';$('#result').classList.remove('show');$$('.test-result').forEach(e=>e.textContent='--');$$('.test .bar i').forEach(e=>e.style.width='0');$('#progress').classList.add('hidden')});
 $('#share').addEventListener('click',async()=>{if(!lastResult)return;const text='Mobile Lab · '+lastResult.score+'/100\nCPU '+lastResult.cpu+' · GPU '+lastResult.gpu+' · RAM '+lastResult.ram+' · Estabilidade '+lastResult.stability+'\nResultado de benchmark no navegador.';try{if(navigator.share)await navigator.share({title:'Meu resultado Mobile Lab',text});else{await navigator.clipboard.writeText(text);$('#share').textContent='Copiado!';setTimeout(()=>$('#share').textContent='Compartilhar resultado',1800)}}catch{}});
 $('#clearHistory').addEventListener('click',()=>{localStorage.removeItem('ml-history');renderHistory()});
+
+// Estado inicial explícito: nenhuma nota existe até o usuário iniciar um teste.
+$('#score').textContent='--';$('#grade').textContent='Aguardando benchmark';$('#gradeNote').textContent='Nenhum teste foi executado nesta sessão.';$('#runTime').textContent='Ainda sem teste';$('#ring').style.background='conic-gradient(var(--purple) 0deg,#30334a 0deg)';$('#result').classList.remove('show');$('.test-result').forEach(e=>e.textContent='--');$('.test .bar i').forEach(e=>e.style.width='0');
 detect();renderHistory();
+
+
+const autoTab=$('#autoTab'),visualTab=$('#visualTab'),autoPanel=$('#autoPanel'),visualPanelEl=$('#visualPanel');
+let scene=null,sceneRaf=0,sceneActive=false,autoRotate=true,dragging=false,lastPointer=null,yaw=-.38,pitch=-.10,zoom=1,previousFrame=0,fpsFrames=0,fpsWindow=performance.now(),liveFps=0,visualRun=null;
+function selectMode(mode){const isVisual=mode==='visual';autoTab.classList.toggle('active',!isVisual);visualTab.classList.toggle('active',isVisual);autoTab.setAttribute('aria-selected',String(!isVisual));visualTab.setAttribute('aria-selected',String(isVisual));autoPanel.classList.toggle('hidden',isVisual);visualPanelEl.classList.toggle('hidden',!isVisual);if(isVisual){initZebra();startScene()}else{stopScene();if(visualRun)finishVisual(false)}}
+autoTab.addEventListener('click',()=>selectMode('auto'));visualTab.addEventListener('click',()=>selectMode('visual'));
+function vecNorm(a){const l=Math.hypot(a[0],a[1],a[2])||1;return [a[0]/l,a[1]/l,a[2]/l]}
+function makeZebraGeometry(){
+ const positions=[],normals=[],uvs=[],modes=[],indices=[];
+ function vertex(p,n,u,v,m){positions.push(...p);normals.push(...vecNorm(n));uvs.push(u,v);modes.push(m)}
+ function sphere(cx,cy,cz,sx,sy,sz,mode=0,seg=32,rings=22){
+  const base=positions.length/3;
+  for(let y=0;y<=rings;y++){const v=y/rings,th=v*Math.PI;for(let x=0;x<=seg;x++){const u=x/seg,ph=u*Math.PI*2,nx=Math.sin(th)*Math.cos(ph),ny=Math.cos(th),nz=Math.sin(th)*Math.sin(ph);vertex([cx+nx*sx,cy+ny*sy,cz+nz*sz],[nx/sx,ny/sy,nz/sz],u,v,mode)}}
+  for(let y=0;y<rings;y++)for(let x=0;x<seg;x++){const a=base+y*(seg+1)+x,b=a+seg+1;indices.push(a,b,a+1,b,b+1,a+1)}
+ }
+ function cylinder(a,b,rA,rB,mode=0,seg=20){
+  const axis=vecNorm([b[0]-a[0],b[1]-a[1],b[2]-a[2]]),helper=Math.abs(axis[1])<.88?[0,1,0]:[1,0,0],e1=vecNorm([axis[1]*helper[2]-axis[2]*helper[1],axis[2]*helper[0]-axis[0]*helper[2],axis[0]*helper[1]-axis[1]*helper[0]]),e2=vecNorm([axis[1]*e1[2]-axis[2]*e1[1],axis[2]*e1[0]-axis[0]*e1[2],axis[0]*e1[1]-axis[1]*e1[0]]),base=positions.length/3;
+  for(let y=0;y<=1;y++){const center=[a[0]+(b[0]-a[0])*y,a[1]+(b[1]-a[1])*y,a[2]+(b[2]-a[2])*y],r=rA+(rB-rA)*y;for(let x=0;x<=seg;x++){const u=x/seg,ang=u*Math.PI*2,c=Math.cos(ang),s=Math.sin(ang),n=[e1[0]*c+e2[0]*s,e1[1]*c+e2[1]*s,e1[2]*c+e2[2]*s];vertex([center[0]+n[0]*r,center[1]+n[1]*r,center[2]+n[2]*r],n,u,y,mode)}}
+  for(let x=0;x<seg;x++){const a0=base+x,b0=a0+seg+1;indices.push(a0,b0,a0+1,b0,b0+1,a0+1)}
+ }
+ // Tronco, peito e garupa.
+ sphere(0,1.16,0,1.02,.53,.40,0,48,30);
+ sphere(-.68,1.17,0,.47,.50,.40,0,34,24);
+ sphere(.61,1.18,0,.43,.46,.38,0,34,24);
+ // Pescoço, cabeça e focinho.
+ cylinder([.43,1.30,0],[.86,1.98,0],.32,.23,0,30);
+ sphere(.94,2.02,0,.31,.42,.255,0,38,28);
+ sphere(1.16,1.79,0,.26,.19,.22,0,30,20);
+ sphere(1.355,1.81,0,.075,.095,.16,1,20,14);
+ // Orelhas e crina.
+ cylinder([.78,2.30,.13],[.72,2.66,.15],.075,.018,0,16);
+ cylinder([.78,2.30,-.13],[.72,2.66,-.15],.075,.018,0,16);
+ cylinder([.755,2.35,.17],[.72,2.57,.17],.028,.012,1,12);
+ cylinder([.755,2.35,-.17],[.72,2.57,-.17],.028,.012,1,12);
+ cylinder([.48,1.52,0],[.76,2.31,0],.078,.068,1,18);
+ for(let i=0;i<9;i++){const t=i/8,x=.47+t*.28,y=1.55+t*.70;cylinder([x,y,0],[x-.035,y+.085,0],.055,.008,1,8)}
+ // Olhos e narinas.
+ for(const side of [-1,1]){sphere(1.015,2.12,side*.232,.052,.060,.028,1,16,12);sphere(1.026,2.135,side*.256,.014,.017,.009,2,10,8);sphere(1.30,1.86,side*.188,.025,.018,.018,1,12,8)}
+ // Quatro pernas articuladas, com joelhos e cascos.
+ for(const side of [-1,1]){
+  const z=side*.235;
+  cylinder([.57,.91,z],[.59,.50,z],.125,.09,0,20);sphere(.59,.50,z,.10,.12,.10,0,18,12);cylinder([.59,.48,z],[.58,.105,z],.078,.055,0,18);sphere(.59,.075,z,.13,.085,.115,1,18,12);
+  cylinder([-.68,.91,z],[-.78,.53,z],.145,.09,0,20);sphere(-.78,.52,z,.105,.12,.10,0,18,12);cylinder([-.78,.50,z],[-.73,.105,z],.078,.052,0,18);sphere(-.72,.075,z,.13,.085,.115,1,18,12);
+ }
+ // Cauda.
+ cylinder([-.98,1.42,0],[-1.34,.96,0],.060,.045,0,16);
+ sphere(-1.40,.84,0,.12,.22,.105,1,20,14);
+ return {positions:new Float32Array(positions),normals:new Float32Array(normals),uvs:new Float32Array(uvs),modes:new Float32Array(modes),indices:new Uint16Array(indices)};
+}
+function initZebra(){
+ if(scene)return scene;
+ const canvas=$('#zebraCanvas'),gl=canvas.getContext('webgl',{alpha:false,antialias:true,powerPreference:'high-performance'});
+ if(!gl){$('#visualStatus').textContent='WebGL indisponível';$('#visualStart').disabled=true;$('#visualStatus').textContent='Este navegador não oferece WebGL';return null}
+ const vs='attribute vec3 aPosition;attribute vec3 aNormal;attribute vec2 aUv;attribute float aMode;uniform float uYaw;uniform float uPitch;uniform float uAspect;uniform float uZoom;varying vec3 vNormal;varying vec2 vUv;varying float vMode;void main(){float x=aPosition.x;float y=aPosition.y-1.27;float z=aPosition.z;float cy=cos(uYaw),sy=sin(uYaw);float rx=cy*x+sy*z;float rz=-sy*x+cy*z;float cp=cos(uPitch),sp=sin(uPitch);float ry=cp*y-sp*rz;float rz2=sp*y+cp*rz;float depth=(4.55-rz2)/uZoom;gl_Position=vec4(rx*1.68/uAspect,ry*1.68,(1.0202*depth-.202)/1.0,depth);vec3 n=vec3(cy*aNormal.x+sy*aNormal.z,aNormal.y,-sy*aNormal.x+cy*aNormal.z);vNormal=normalize(vec3(n.x,cp*n.y-sp*n.z,sp*n.y+cp*n.z));vUv=aUv;vMode=aMode;}';
+ const fs='precision mediump float;varying vec3 vNormal;varying vec2 vUv;varying float vMode;void main(){float warp=sin(vUv.y*13.0)*2.6+sin(vUv.y*31.0)*.55;float pattern=sin(vUv.x*48.0+warp);float stripe=smoothstep(-.13,.13,pattern);vec3 coat=mix(vec3(.045,.052,.066),vec3(.92,.91,.86),stripe);vec3 base=coat;if(vMode>.5&&vMode<1.5)base=vec3(.075,.074,.083);if(vMode>1.5)base=vec3(.98,.86,.56);float light=.37+.63*max(dot(normalize(vNormal),normalize(vec3(-.45,.78,.66))),0.0);gl_FragColor=vec4(base*light,1.0);}';
+ function shader(type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s}
+ try{
+  const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vs));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));gl.useProgram(program);
+  const geo=makeZebraGeometry();
+  function attr(name,data,size){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);const loc=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,0,0)}
+  attr('aPosition',geo.positions,3);attr('aNormal',geo.normals,3);attr('aUv',geo.uvs,2);attr('aMode',geo.modes,1);
+  const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,geo.indices,gl.STATIC_DRAW);
+  scene={canvas,gl,program,indexCount:geo.indices.length,uniforms:{yaw:gl.getUniformLocation(program,'uYaw'),pitch:gl.getUniformLocation(program,'uPitch'),aspect:gl.getUniformLocation(program,'uAspect'),zoom:gl.getUniformLocation(program,'uZoom')}};
+  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.clearColor(.035,.045,.075,1);resizeScene();$('#visualStatus').textContent='Cena 3D ativa';
+  canvas.addEventListener('pointerdown',e=>{dragging=true;lastPointer=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)});
+  canvas.addEventListener('pointermove',e=>{if(!dragging||!lastPointer)return;const dx=e.clientX-lastPointer[0],dy=e.clientY-lastPointer[1];yaw+=dx*.009;pitch=Math.max(-.85,Math.min(.85,pitch+dy*.007));lastPointer=[e.clientX,e.clientY]});
+  const release=()=>{dragging=false;lastPointer=null};canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',release);
+  canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.72,Math.min(1.35,zoom+(e.deltaY>0?-.045:.045)))},{passive:false});
+  return scene;
+ }catch(err){console.error(err);$('#visualStatus').textContent='Falha ao criar a cena 3D';$('#visualStart').disabled=true;return null}
+}
+function resizeScene(){if(!scene)return;const r=scene.canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,1.5),w=Math.max(1,Math.floor(r.width*dpr)),h=Math.max(1,Math.floor(r.height*dpr));if(scene.canvas.width!==w||scene.canvas.height!==h){scene.canvas.width=w;scene.canvas.height=h}scene.gl.viewport(0,0,w,h)}
+function drawZebra(now){if(!scene)return;const gl=scene.gl;resizeScene();gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(scene.program);gl.uniform1f(scene.uniforms.yaw,yaw);gl.uniform1f(scene.uniforms.pitch,pitch);gl.uniform1f(scene.uniforms.aspect,scene.canvas.width/scene.canvas.height);gl.uniform1f(scene.uniforms.zoom,zoom);gl.drawElements(gl.TRIANGLES,scene.indexCount,gl.UNSIGNED_SHORT,0)}
+function startScene(){if(sceneRaf||!initZebra())return;sceneActive=true;previousFrame=0;fpsFrames=0;fpsWindow=performance.now();sceneRaf=requestAnimationFrame(sceneLoop)}
+function stopScene(){sceneActive=false;if(sceneRaf){cancelAnimationFrame(sceneRaf);sceneRaf=0}}
+function sceneLoop(now){if(!sceneActive||!scene)return;const dt=previousFrame?now-previousFrame:16.7;previousFrame=now;if(autoRotate&&!dragging)yaw+=dt*.00024;drawZebra(now);fpsFrames++;if(!visualRun){}else{visualRun.frames++;visualRun.samples.push(dt)}if(now-fpsWindow>=900){liveFps=fpsFrames/((now-fpsWindow)/1000);$('#visualFps').textContent=liveFps.toFixed(0)+' FPS';$('#liveFps').textContent=liveFps.toFixed(0)+' FPS';$('#visualFrame').textContent=dt.toFixed(1)+' ms';fpsFrames=0;fpsWindow=now}
+ if(visualRun&&now-visualRun.start>=20000)finishVisual(true);
+ sceneRaf=requestAnimationFrame(sceneLoop)}
+function finishVisual(completed){if(!visualRun)return;const run=visualRun;visualRun=null;$('#visualStart').disabled=false;$('#visualStart').textContent='↻ Avaliar novamente · 20 s';$('#visualProgress').style.width=completed?'100%':'0%';if(!completed){$('#visualStatus').textContent='Teste cancelado';return}const elapsed=performance.now()-run.start,fps=run.frames/(elapsed/1000),sorted=run.samples.slice().sort((a,b)=>a-b),p95=sorted[Math.min(sorted.length-1,Math.floor(sorted.length*.95))]||0,jank=run.samples.filter(x=>x>34).length/Math.max(1,run.samples.length),base=fps<=60?40+fps*(40/60):80+(fps-60)*(20/30),score=Math.max(1,Math.min(100,Math.round(base-jank*55)));$('#visualScore').textContent=score+'/100';$('#visualSummary').textContent=fps.toFixed(1)+' FPS médios · quadro p95 '+p95.toFixed(1)+' ms · '+Math.round(jank*100)+'% de quadros acima de 34 ms';$('#visualResult').classList.remove('hidden');$('#visualStatus').textContent='Avaliação concluída'}
+$('#visualStart').addEventListener('click',()=>{if(visualRun||!initZebra())return;$('#visualResult').classList.add('hidden');visualRun={start:performance.now(),frames:0,samples:[]};$('#visualStart').disabled=true;$('#visualStart').textContent='Teste em andamento…';$('#visualStatus').textContent='Medindo por 20 segundos';$('#visualProgress').style.width='0%';const tick=()=>{if(!visualRun)return;const p=Math.min(100,(performance.now()-visualRun.start)/20000*100);$('#visualProgress').style.width=p+'%';if(visualRun)requestAnimationFrame(tick)};requestAnimationFrame(tick);startScene()});
+$('#rotateToggle').addEventListener('click',()=>{autoRotate=!autoRotate;$('#rotateToggle').textContent=autoRotate?'Pausar rotação':'Retomar rotação'});
+$('#cameraReset').addEventListener('click',()=>{yaw=-.38;pitch=-.10;zoom=1});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stopScene();if(visualRun)finishVisual(false)}else if(!visualPanelEl.classList.contains('hidden'))startScene()});
+window.addEventListener('resize',()=>{if(scene)resizeScene()});
 </script>
 </body></html>
