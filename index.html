@@ -188,7 +188,7 @@ $('#share').addEventListener('click',async()=>{if(!lastResult)return;const text=
 $('#clearHistory').addEventListener('click',()=>{localStorage.removeItem('ml-history');renderHistory()});
 
 // Estado inicial explícito: nenhuma nota existe até o usuário iniciar um teste.
-$('#score').textContent='--';$('#grade').textContent='Aguardando benchmark';$('#gradeNote').textContent='Nenhum teste foi executado nesta sessão.';$('#runTime').textContent='Ainda sem teste';$('#ring').style.background='conic-gradient(var(--purple) 0deg,#30334a 0deg)';$('#result').classList.remove('show');$('.test-result').forEach(e=>e.textContent='--');$('.test .bar i').forEach(e=>e.style.width='0');
+$('#score').textContent='--';$('#grade').textContent='Aguardando benchmark';$('#gradeNote').textContent='Nenhum teste foi executado nesta sessão.';$('#runTime').textContent='Ainda sem teste';$('#ring').style.background='conic-gradient(var(--purple) 0deg,#30334a 0deg)';$('#result').classList.remove('show');$$('.test-result').forEach(e=>e.textContent='--');$$('.test .bar i').forEach(e=>e.style.width='0');
 detect();renderHistory();
 
 
