@@ -63,7 +63,7 @@
  .hero h1{letter-spacing:-3px}.hero-foot{flex-wrap:wrap;line-height:1.6}.cam-layout{grid-template-columns:minmax(0,1fr)}.cam-results{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
-</style>
+#result{display:none}#result.show{display:block}.result{min-width:0}.result p{margin-top:6px}.catalog-row>div{min-width:0}.catalog-row .catalog-state{max-width:48%;text-align:right;overflow-wrap:anywhere;white-space:normal}.photo-score-copy{min-width:0}.cam-stat strong{line-height:1.35}</style>
 </head>
 <body>
 <div class="wrap">
@@ -104,58 +104,6 @@
 </div>
 <script>
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const messages=[
-"Desempenho extraordinário. O aparelho entregou resultados de alto nível nesta bateria de testes.",
-"Uma pontuação de elite: CPU, gráficos e memória trabalharam em ótimo ritmo.",
-"Excelente resultado. O conjunto mostrou bastante fôlego para cargas exigentes.",
-"Seu dispositivo teve uma atuação de destaque, com desempenho muito consistente.",
-"Resultado impressionante: o hardware respondeu com velocidade e boa estabilidade.",
-"Desempenho de primeira linha. O aparelho concluiu os testes com ótima eficiência.",
-"Uma execução muito forte. O conjunto está entre os melhores resultados desta escala.",
-"Ótima capacidade de processamento, com resposta rápida nas principais cargas.",
-"Excelente equilíbrio entre processamento e renderização gráfica.",
-"O aparelho mostrou força de sobra nos testes realizados pelo navegador.",
-"Um resultado muito alto, com desempenho consistente do início ao fim.",
-"Boa reserva de desempenho. O dispositivo lidou muito bem com as cargas propostas.",
-"Resultado excelente, especialmente considerando a variedade de tarefas executadas.",
-"O conjunto entregou uma experiência de benchmark bastante sólida.",
-"Desempenho acima da média, com boa resposta em diferentes tipos de carga.",
-"Seu aparelho mostrou ótima capacidade para multitarefa e tarefas gráficas leves.",
-"Uma pontuação forte: há bastante desempenho disponível neste dispositivo.",
-"Ótimo resultado geral, sem grandes desequilíbrios entre os testes.",
-"O dispositivo apresentou velocidade e consistência muito satisfatórias.",
-"Uma boa combinação de CPU, GPU e memória para o uso cotidiano.",
-"Desempenho competente. O aparelho concluiu a bateria com resultados equilibrados.",
-"Resultado sólido, adequado para uma ampla variedade de tarefas do dia a dia.",
-"O dispositivo mostrou boa resposta, embora exista espaço para mais desempenho.",
-"Uma pontuação respeitável, com comportamento consistente durante os testes.",
-"Bom desempenho geral. As cargas comuns devem ficar dentro da zona de conforto.",
-"O aparelho entregou uma execução estável e sem grandes surpresas.",
-"Um resultado intermediário positivo, com capacidade para tarefas cotidianas.",
-"Desempenho correto. O conjunto atende ao básico, mas tem limites em cargas pesadas.",
-"A pontuação indica um aparelho funcional para tarefas leves e moderadas.",
-"Resultado equilibrado, mas sem muita folga para processos mais exigentes.",
-"O dispositivo concluiu os testes, embora algumas áreas possam ser um gargalo.",
-"Há desempenho suficiente para o essencial, com limitações em tarefas intensivas.",
-"Uma atuação modesta. Vale fechar aplicativos em segundo plano antes de repetir.",
-"O resultado sugere pouca margem para cargas prolongadas ou gráficos complexos.",
-"O aparelho mostrou sinais de limitação em uma ou mais etapas do benchmark.",
-"Desempenho básico. Aplicativos leves tendem a ser o cenário mais confortável.",
-"A pontuação ficou abaixo do esperado para cargas mais exigentes.",
-"O dispositivo teve dificuldade para manter velocidade nas etapas mais pesadas.",
-"Resultado limitado. Temperatura, economia de energia ou tarefas em segundo plano podem influenciar.",
-"O aparelho completou a avaliação, mas mostrou pouca reserva de processamento.",
-"Desempenho reduzido nesta rodada. Uma nova execução em condições controladas pode ajudar.",
-"A resposta foi baixa em várias etapas, indicando capacidade limitada para este teste.",
-"Este resultado aponta gargalos importantes em processamento ou renderização.",
-"O conjunto teve dificuldade para acompanhar as cargas propostas.",
-"Uma pontuação baixa. Verifique aquecimento, bateria e aplicativos ativos.",
-"O desempenho observado foi bastante limitado nesta sessão.",
-"Os testes indicaram pouca capacidade disponível para cargas intensivas.",
-"Resultado muito baixo. O navegador pode estar restringindo recursos ou o aparelho pode estar sob carga.",
-"O dispositivo apresentou desempenho reduzido em quase todas as etapas.",
-"A pontuação ficou na faixa inferior. Repita o teste com o aparelho descansado."
-];
 const bands=[
 {min:95,name:"Extraordinário",color:"#63e6b0",start:0},
 {min:85,name:"Excelente",color:"#63e6b0",start:5},
@@ -165,7 +113,7 @@ const bands=[
 {min:30,name:"Básico",color:"#e8a46b",start:30},
 {min:0,name:"Limitado",color:"#ff718b",start:35}
 ];
-let busy=false,lastResult=null,gl=null,raf=0;
+let busy=false,lastResult=null;
 function detect(){const ua=navigator.userAgent;$('#cores').textContent=navigator.hardwareConcurrency||'N/D';$('#memory').textContent='Não exposta';$('#ua').textContent=ua.slice(0,180);try{const c=document.createElement('canvas');gl=c.getContext('webgl2')||c.getContext('webgl');if(gl){const d=gl.getExtension('WEBGL_debug_renderer_info');$('#gpu').textContent=d?gl.getParameter(d.UNMASKED_RENDERER_WEBGL).replace(/^ANGLE \(/,'').slice(0,22):'WebGL ativo'}else $('#gpu').textContent='Indisponível'}catch{$('#gpu').textContent='Indisponível'}}
 function setProgress(p,label){$('#progress').classList.remove('hidden');$('#phase').textContent=label;$('#percent').textContent=Math.round(p)+'%';$('#progressBar').style.width=p+'%'}
 function updateTest(id,score,note){const el=$('[data-test="'+id+'"]');el.querySelector('.test-result').textContent=score===null?'N/D':score+'/100';el.querySelector('.bar i').style.width=(score===null?0:score)+'%';if(note)el.querySelector('.test-info small').textContent=note}
@@ -259,12 +207,11 @@ async function runRamSuite(){
 }
 
 async function cpuRun(ms=1300){let n=0,x=0x12345678;const start=performance.now();while(performance.now()-start<ms){for(let i=0;i<60000;i++){x=(Math.imul(x^(x>>>15),1|x)+0x6d2b79f5)|0;x^=x>>>13;n++}await new Promise(r=>setTimeout(r,0))}return n/((performance.now()-start)/1000)}
-async function gpuRun(){return new Promise((resolve,reject)=>{const canvas=document.createElement('canvas');canvas.width=Math.min(720,Math.max(320,innerWidth*devicePixelRatio));canvas.height=Math.min(520,Math.max(240,innerHeight*.42*devicePixelRatio));const g=canvas.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'})||canvas.getContext('webgl',{antialias:false,alpha:false,powerPreference:'high-performance'});if(!g){resolve(null);return}const is2=typeof WebGL2RenderingContext!=='undefined'&&g instanceof WebGL2RenderingContext;const nl=String.fromCharCode(10);const vs=(is2?['#version 300 es','in vec2 p;','void main(){gl_Position=vec4(p,0.,1.);}']:['attribute vec2 p;','void main(){gl_Position=vec4(p,0.,1.);}']).join(nl);const fs=(is2?['#version 300 es','precision mediump float;','uniform float t;','uniform vec2 r;','out vec4 fragColor;','void main(){vec2 uv=gl_FragCoord.xy/r;vec3 c=vec3(0.);for(int i=0;i<36;i++){float fi=float(i);vec2 q=uv-.5;q.x+=sin(t*.7+fi*.37)*.18;q.y+=cos(t*.5+fi*.21)*.18;float d=length(q);float v=.003/(abs(d-(.08+fi*.009))+.004);c+=vec3(.25+.02*fi,.35,.75)*v*.08;}fragColor=vec4(c,1.);}']:['precision mediump float;','uniform float t;','uniform vec2 r;','void main(){vec2 uv=gl_FragCoord.xy/r;vec3 c=vec3(0.);for(int i=0;i<28;i++){float fi=float(i);vec2 q=uv-.5;q.x+=sin(t*.7+fi*.37)*.18;q.y+=cos(t*.5+fi*.21)*.18;float d=length(q);float v=.003/(abs(d-(.08+fi*.009))+.004);c+=vec3(.25+.02*fi,.35,.75)*v*.08;}gl_FragColor=vec4(c,1.);}']).join(nl);function shader(type,src){const sh=g.createShader(type);g.shaderSource(sh,src);g.compileShader(sh);if(!g.getShaderParameter(sh,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(sh));return sh}try{const pr=g.createProgram();g.attachShader(pr,shader(g.VERTEX_SHADER,vs));g.attachShader(pr,shader(g.FRAGMENT_SHADER,fs));g.linkProgram(pr);if(!g.getProgramParameter(pr,g.LINK_STATUS))throw Error(g.getProgramInfoLog(pr));g.useProgram(pr);const buf=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,buf);g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),g.STATIC_DRAW);const loc=g.getAttribLocation(pr,'p');g.enableVertexAttribArray(loc);g.vertexAttribPointer(loc,2,g.FLOAT,false,0,0);const ut=g.getUniformLocation(pr,'t'),ur=g.getUniformLocation(pr,'r');g.uniform2f(ur,canvas.width,canvas.height);let frames=0;const start=performance.now();function frame(now){g.uniform1f(ut,now/1000);g.viewport(0,0,canvas.width,canvas.height);g.drawArrays(g.TRIANGLE_STRIP,0,4);frames++;if(now-start<4200)raf=requestAnimationFrame(frame);else{cancelAnimationFrame(raf);const fps=frames/((now-start)/1000);g.getExtension('WEBGL_lose_context')?.loseContext();resolve(fps)}}raf=requestAnimationFrame(frame)}catch(e){g.getExtension('WEBGL_lose_context')?.loseContext();reject(e)}})}async function ramRun(){const mb=16;const length=mb*1024*1024/4;let a;const t=performance.now();try{a=new Uint32Array(length);a.fill(0x9e3779b9);let sum=0;for(let i=0;i<length;i++)sum=(sum+a[i])>>>0;const elapsed=performance.now()-t;return {mb,mbps:(mb*2)/(elapsed/1000),sum}}catch{return {mb:0,mbps:0,sum:0}}}
 async function stabilityRun(){const rates=[];for(let k=0;k<4;k++){rates.push(await cpuRun(360));await new Promise(r=>setTimeout(r,65))}const avg=rates.reduce((a,b)=>a+b,0)/rates.length;const variance=rates.reduce((a,b)=>a+Math.pow(b-avg,2),0)/rates.length;const cv=Math.sqrt(variance)/Math.max(1,avg);return Math.max(1,Math.min(100,Math.round(100-cv*180)))}
 function gradeFor(s){return bands.find(b=>s>=b.min)}
-function gpuRating(fps){if(fps===null||!Number.isFinite(fps))return null;return Math.max(1,Math.min(100,Math.round(fps<=60?40+fps*(40/60):80+(fps-60)*(20/30))))}
+function gpuRating(fps){if(fps===null||!Number.isFinite(fps))return null;return Math.max(1,Math.min(100,Math.round(fps/90*100)))}
 function weightedScore(parts){const weights={cpu:35,gpu:35,ram:15,stability:15};let sum=0,weight=0;for(const k of Object.keys(weights)){if(parts[k]!==null&&Number.isFinite(parts[k])){sum+=parts[k]*weights[k];weight+=weights[k]}}return weight?Math.round(sum/weight):0}
-function makeMessage(s){const b=gradeFor(s);const options=messages.slice(b.start,b.start+5);return options[Math.floor(Math.random()*options.length)]}
+
 function historySave(r){try{const h=JSON.parse(localStorage.getItem('ml-history')||'[]');h.unshift(r);localStorage.setItem('ml-history',JSON.stringify(h.slice(0,8)));renderHistory()}catch{}}
 function renderHistory(){try{const h=JSON.parse(localStorage.getItem('ml-history')||'[]');$('#history').innerHTML=h.length?h.map(x=>'<div class="history-item"><span>'+new Date(x.date).toLocaleString('pt-BR')+'</span><strong>'+x.score+'/100</strong></div>').join(''):'<div class="sub">Nenhum benchmark salvo ainda.</div>'}catch{}}
 
@@ -285,7 +232,7 @@ async function run(){
   $('#score').textContent=total;$('#ring').style.background='conic-gradient('+band.color+' '+(total*3.6)+'deg,#d8d7cf 0deg)';$('#grade').textContent=band.name;$('#grade').style.color=band.color;$('#gradeNote').textContent=msg;$('#verdict').textContent='Resultado da bateria: '+band.name;$('#message').textContent=msg+' CPU '+cpuScore+'/100, GPU '+(gpuScore===null?'N/D':gpuScore+'/100')+', memória '+(ramScore===null?'N/D':ramScore+'/100')+' e estabilidade '+stability+'/100.';$('#runTime').textContent=((performance.now()-started)/1000).toFixed(1)+' s';$('#result').classList.add('show');historySave(lastResult);liveStep('Bateria finalizada','44 cargas computacionais concluídas. Os 16 testes de câmera aguardam permissão e foto.');
  }catch(e){$('#grade').textContent='Teste interrompido';$('#gradeNote').textContent='Uma etapa falhou. Consulte o console de execução e tente novamente.';console.error(e)}finally{clearInterval(timer);busy=false;$('#start').disabled=false;$('#again').disabled=false;$('#browserStatus').textContent='Pronto';$('#progress').classList.add('hidden')}
 }
-$('#start').addEventListener('click',run);$('#again').addEventListener('click',run);$('#reset').addEventListener('click',()=>{if(busy)return;lastResult=null;$('#score').textContent='--';$('#grade').textContent='Aguardando benchmark';$('#gradeNote').textContent='Execute os testes para descobrir a nota do aparelho.';$('#ring').style.background='conic-gradient(var(--purple) 0deg,#30334a 0deg)';$('#runTime').textContent='Ainda sem teste';$('#result').classList.remove('show');$$('.test-result').forEach(e=>e.textContent='--');$$('.test .bar i').forEach(e=>e.style.width='0');$('#progress').classList.add('hidden')});
+$('#start').addEventListener('click',run);$('#again').addEventListener('click',run);$('#reset').addEventListener('click',()=>{if(busy)return;lastResult=null;$('#score').textContent='--';$('#grade').textContent='Aguardando benchmark';$('#gradeNote').textContent='Execute os testes para descobrir a nota do aparelho.';$('#ring').style.background='conic-gradient(var(--accent) 0deg,#d8d7cf 0deg)';$('#runTime').textContent='Ainda sem teste';$('#result').classList.remove('show');$$('.test-result').forEach(e=>e.textContent='--');$$('.test .bar i').forEach(e=>e.style.width='0');$('#progress').classList.add('hidden')});
 $('#share').addEventListener('click',async()=>{if(!lastResult)return;const text='Mobile Lab · '+lastResult.score+'/100\nCPU '+lastResult.cpu+' · GPU '+(lastResult.gpu===null?'N/D':lastResult.gpu)+' · RAM '+(lastResult.ram===null?'N/D':lastResult.ram)+' · Estabilidade '+lastResult.stability+'\nResultado de benchmark no navegador.';try{if(navigator.share)await navigator.share({title:'Meu resultado Mobile Lab',text});else{await navigator.clipboard.writeText(text);$('#share').textContent='Copiado!';setTimeout(()=>$('#share').textContent='Compartilhar resultado',1800)}}catch{}});
 $('#clearHistory').addEventListener('click',()=>{localStorage.removeItem('ml-history');renderHistory()});
 
