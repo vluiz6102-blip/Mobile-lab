@@ -162,7 +162,7 @@ async function runGpuSuite(){
  if(!g){catalogDefs.find(x=>x.id==='gpu').items.forEach(x=>setSubtest(x.id,'Não exposto','WebGL indisponível'));return {score:null,fps:null,tests:0}}
  const is2=typeof WebGL2RenderingContext!=='undefined'&&g instanceof WebGL2RenderingContext,nl=String.fromCharCode(10);
  const vs=(is2?['#version 300 es','in vec2 p;','void main(){gl_Position=vec4(p,0.,1.);}']:['attribute vec2 p;','void main(){gl_Position=vec4(p,0.,1.);}']).join(nl);
- const fs=(is2?['#version 300 es','precision highp float;','uniform float t;uniform vec2 r;uniform float count;','out vec4 outColor;','void main(){vec2 uv=gl_FragCoord.xy/r;vec3 c=vec3(0.);for(int i=0;i<64;i++){if(float(i)<count){float f=float(i)+1.;vec2 q=uv-.5;q+=vec2(sin(t*.7+f*.13),cos(t*.5+f*.11))*.11;float d=length(q);float v=.018/(abs(d-fract(f*.071)*.62)+.012);c+=vec3(.23+f*.004,.31,.48)*v*.018;}}outColor=vec4(c,1.);}']:['precision highp float;','uniform float t;uniform vec2 r;uniform float count;','void main(){vec2 uv=gl_FragCoord.xy/r;vec3 c=vec3(0.);for(int i=0;i<64;i++){if(float(i)<count){float f=float(i)+1.;vec2 q=uv-.5;q+=vec2(sin(t*.7+f*.13),cos(t*.5+f*.11))*.11;float d=length(q);float v=.018/(abs(d-fract(f*.071)*.62)+.012);c+=vec3(.23+f*.004,.31,.48)*v*.018;}}gl_FragColor=vec4(c,1.);}']).join(nl);
+ const fs=(is2?['#version 300 es','precision mediump float;','uniform float t;uniform vec2 r;uniform float count;','out vec4 outColor;','void main(){vec2 uv=gl_FragCoord.xy/r;vec3 c=vec3(0.);for(int i=0;i<64;i++){if(float(i)<count){float f=float(i)+1.;vec2 q=uv-.5;q+=vec2(sin(t*.7+f*.13),cos(t*.5+f*.11))*.11;float d=length(q);float v=.018/(abs(d-fract(f*.071)*.62)+.012);c+=vec3(.23+f*.004,.31,.48)*v*.018;}}outColor=vec4(c,1.);}']:['precision mediump float;','uniform float t;uniform vec2 r;uniform float count;','void main(){vec2 uv=gl_FragCoord.xy/r;vec3 c=vec3(0.);for(int i=0;i<64;i++){if(float(i)<count){float f=float(i)+1.;vec2 q=uv-.5;q+=vec2(sin(t*.7+f*.13),cos(t*.5+f*.11))*.11;float d=length(q);float v=.018/(abs(d-fract(f*.071)*.62)+.012);c+=vec3(.23+f*.004,.31,.48)*v*.018;}}gl_FragColor=vec4(c,1.);}']).join(nl);
  function makeShader(type,source){const sh=g.createShader(type);g.shaderSource(sh,source);g.compileShader(sh);if(!g.getShaderParameter(sh,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(sh));return sh}
  let scores=[],fpsValues=[];
  try{
@@ -224,7 +224,7 @@ async function run(){
   const cpu=await runCpuSuite();const cpuScore=cpu.score;updateTest('cpu',cpuScore,'20 microtestes · média '+cpu.rate.toLocaleString('pt-BR')+' unidades/s');
   const gpu=await runGpuSuite();const gpuScore=gpu.score;updateTest('gpu',gpuScore,gpu.fps===null?'WebGL indisponível':gpu.tests+' cenários · média '+gpu.fps.toFixed(1)+' FPS');
   const ram=await runRamSuite();const ramScore=ram.score;updateTest('ram',ramScore,ram.tests+' cargas · média '+ram.rate.toLocaleString('pt-BR')+' MB/s');
-  setProgress(84,'Verificando estabilidade');const stabRow=liveStep('Estabilidade · 4 rodadas','Comparando a variação entre pequenas cargas consecutivas.');const stability=await stabilityRun();updateTest('stability',stability,'Consistência entre quatro rodadas');setSubtest('cpu-integer-1','OK',$('[data-subtest="cpu-integer-1"] .catalog-state').textContent);
+  setProgress(84,'Verificando estabilidade');const stabRow=liveStep('Estabilidade · 4 rodadas','Comparando a variação entre pequenas cargas consecutivas.');const stability=await stabilityRun();updateTest('stability',stability,'Consistência entre quatro rodadas');
   finishLiveRow(stabRow,stability+'/100');setProgress(100,'Bateria concluída');
   catalogDefs.find(x=>x.id==='cam').items.forEach(x=>{const el=$('[data-subtest="'+x.id+'"] .catalog-state');if(el&&el.textContent==='Aguardando')setSubtest(x.id,'Pendente','Aguardando câmera/foto')});
   const total=weightedScore({cpu:cpuScore,gpu:gpuScore,ram:ramScore,stability});const band=gradeFor(total),msg='Índice calculado a partir de 20 cargas de CPU, 12 cenários WebGL, 12 operações de memória e estabilidade. '+(gpuScore===null?'A GPU não pôde ser medida nesta sessão. ':'')+'Os resultados descrevem o navegador e as condições desta execução.';
@@ -237,7 +237,7 @@ $('#share').addEventListener('click',async()=>{if(!lastResult)return;const text=
 $('#clearHistory').addEventListener('click',()=>{localStorage.removeItem('ml-history');renderHistory()});
 
 // Estado inicial explícito: nenhuma nota existe até o usuário iniciar um teste.
-$('#score').textContent='--';$('#grade').textContent='Aguardando benchmark';$('#gradeNote').textContent='Nenhum teste foi executado nesta sessão.';$('#runTime').textContent='Ainda sem teste';$('#ring').style.background='conic-gradient(var(--purple) 0deg,#30334a 0deg)';$('#result').classList.remove('show');$$('.test-result').forEach(e=>e.textContent='--');$$('.test .bar i').forEach(e=>e.style.width='0');
+$('#score').textContent='--';$('#grade').textContent='Aguardando benchmark';$('#gradeNote').textContent='Nenhum teste foi executado nesta sessão.';$('#runTime').textContent='Ainda sem teste';$('#ring').style.background='conic-gradient(var(--accent) 0deg,#d8d7cf 0deg)';$('#result').classList.remove('show');$$('.test-result').forEach(e=>e.textContent='--');$$('.test .bar i').forEach(e=>e.style.width='0');
 detect();renderHistory();renderTestCatalog();
 
 
